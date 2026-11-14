@@ -137,11 +137,12 @@ mod tests {
 
     #[test]
     fn dice_count_limit_display() {
-        // Targets: placeholder text, or Display interpolating something other
-        // than the carried ceiling.
+        // Targets: placeholder text, or Display printing MAX_DICE_PER_POOL
+        // (or a hard-coded 10000) instead of the carried ceiling. The payload
+        // deliberately differs from MAX_DICE_PER_POOL so those are distinct.
         assert_eq!(
-            Error::DiceCountLimit(10000).to_string(),
-            "Dice count limit exceeded (max 10000 dice per pool)"
+            Error::DiceCountLimit(7).to_string(),
+            "Dice count limit exceeded (max 7 dice per pool)"
         );
     }
 
