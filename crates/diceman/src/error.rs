@@ -29,6 +29,9 @@ pub enum Error {
     #[error("Reroll limit exceeded (max {0} rerolls)")]
     RerollLimit(u32),
 
+    #[error("unimplemented")]
+    DiceCountLimit(u32),
+
     #[error("Division by zero")]
     DivisionByZero,
 
@@ -128,6 +131,16 @@ mod tests {
         assert_eq!(
             Error::RerollLimit(100).to_string(),
             "Reroll limit exceeded (max 100 rerolls)"
+        );
+    }
+
+    #[test]
+    fn dice_count_limit_display() {
+        // Targets: placeholder text, or Display interpolating something other
+        // than the carried ceiling.
+        assert_eq!(
+            Error::DiceCountLimit(10000).to_string(),
+            "Dice count limit exceeded (max 10000 dice per pool)"
         );
     }
 

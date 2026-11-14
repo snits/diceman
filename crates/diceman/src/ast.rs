@@ -5,6 +5,8 @@ use std::fmt;
 
 use crate::error::{Error, Result};
 
+pub const MAX_DICE_PER_POOL: u32 = 0;
+
 /// A complete dice expression.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
@@ -1335,6 +1337,75 @@ mod tests {
             vec![],
         );
         assert!(matches!(result, Err(Error::InvalidDieKind(0))));
+    }
+
+    fn numeric_pool_of(count: u32) -> DicePool {
+        DicePool {
+            count,
+            kind: DieKind::Number(6),
+        }
+    }
+
+    #[test]
+    fn new_rejects_dice_count_over_ceiling() {
+        // Targets: check only in the parser, not in `RollPlan::validate`;
+        // variant carrying 10001 instead of the ceiling.
+        let result = RollPlan::new(numeric_pool_of(10001), vec![], ScoringMode::Sum, vec![]);
+        assert!(matches!(result, Err(Error::DiceCountLimit(10000))));
+    }
+
+    #[test]
+    fn new_accepts_dice_count_at_ceiling() {
+        // Targets: `>=` instead of `>` in the shared check.
+        let result = RollPlan::new(numeric_pool_of(10000), vec![], ScoringMode::Sum, vec![]);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn new_narrative_rejects_over_ceiling_later_group() {
+        // Targets: check placed after the narrative branch's early return
+        // (never runs for narrative plans), or applied to pools[0] only.
+        let result = RollPlan::new_narrative(
+            vec![
+                narrative_pool(1, NarrativeDie::Ability),
+                narrative_pool(10001, NarrativeDie::Difficulty),
+            ],
+            vec![],
+            ScoringMode::SymbolCancel,
+            narrative_rules(),
+        );
+        assert!(matches!(result, Err(Error::DiceCountLimit(10000))));
+    }
+
+    #[test]
+    fn new_narrative_rejects_over_ceiling_first_group() {
+        // Targets: check applied only to groups after the first; the later
+        // group here is small and valid.
+        let result = RollPlan::new_narrative(
+            vec![
+                narrative_pool(10001, NarrativeDie::Ability),
+                narrative_pool(1, NarrativeDie::Difficulty),
+            ],
+            vec![],
+            ScoringMode::SymbolCancel,
+            narrative_rules(),
+        );
+        assert!(matches!(result, Err(Error::DiceCountLimit(10000))));
+    }
+
+    #[test]
+    fn new_narrative_accepts_groups_at_ceiling_each() {
+        // Targets: a summed whole-plan ceiling instead of per group.
+        let result = RollPlan::new_narrative(
+            vec![
+                narrative_pool(10000, NarrativeDie::Ability),
+                narrative_pool(10000, NarrativeDie::Difficulty),
+            ],
+            vec![],
+            ScoringMode::SymbolCancel,
+            narrative_rules(),
+        );
+        assert!(result.is_ok());
     }
 
     #[test]

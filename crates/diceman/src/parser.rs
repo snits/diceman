@@ -801,6 +801,94 @@ mod tests {
     }
 
     #[test]
+    fn parse_accepts_dice_count_at_ceiling() {
+        // Targets: ceiling check written `>=` instead of `>`.
+        assert!(parse("10000d6").is_ok());
+    }
+
+    #[test]
+    fn parse_rejects_dice_count_one_over_ceiling() {
+        // Targets: no check at all; variant carrying the offending count
+        // (10001) instead of the ceiling.
+        assert!(matches!(
+            parse("10001d6"),
+            Err(Error::DiceCountLimit(10000))
+        ));
+    }
+
+    #[test]
+    fn parse_rejects_u32_max_dice_count() {
+        // Targets: variant carrying the offending count instead of the
+        // ceiling; a check that only fires near the ceiling.
+        assert!(matches!(
+            parse("4294967295d6"),
+            Err(Error::DiceCountLimit(10000))
+        ));
+    }
+
+    #[test]
+    fn parse_accepts_bare_numbers_above_ceiling() {
+        // Targets: ceiling applied to bare numbers as well as dice counts.
+        assert_eq!(parse("10001").unwrap(), Expr::Number(10001));
+        assert!(parse("10001 + 1d6").is_ok());
+    }
+
+    #[test]
+    fn parse_rejects_over_ceiling_single_narrative_group() {
+        // Targets: check only in the non-narrative single-pool arm.
+        assert!(matches!(
+            parse("10001dAbility"),
+            Err(Error::DiceCountLimit(10000))
+        ));
+    }
+
+    #[test]
+    fn parse_rejects_over_ceiling_later_narrative_group() {
+        // Targets: check applied only to the first narrative group; the
+        // first group here is small and valid.
+        assert!(matches!(
+            parse("1dAbility&10001dDifficulty"),
+            Err(Error::DiceCountLimit(10000))
+        ));
+    }
+
+    #[test]
+    fn parse_rejects_over_ceiling_first_narrative_group() {
+        // Targets: check applied only to `&`-joined groups, skipping the
+        // first; the later group here is small and valid.
+        assert!(matches!(
+            parse("10001dAbility&1dDifficulty"),
+            Err(Error::DiceCountLimit(10000))
+        ));
+    }
+
+    #[test]
+    fn parse_accepts_narrative_groups_at_ceiling_each() {
+        // Targets: a summed whole-plan ceiling (20000 total) instead of a
+        // per-group one; `>=` instead of `>`.
+        assert!(parse("10000dAbility&10000dDifficulty").is_ok());
+    }
+
+    #[test]
+    fn parse_rejects_over_ceiling_percentile_and_fudge_pools() {
+        // Targets: check applied only to `DieKind::Number` pools.
+        for notation in ["10001d%", "10001dF"] {
+            assert!(
+                matches!(parse(notation), Err(Error::DiceCountLimit(10000))),
+                "{notation}"
+            );
+        }
+    }
+
+    #[test]
+    fn parse_accepts_percentile_and_fudge_pools_at_ceiling() {
+        // Positive control for the test above; targets `>=` instead of `>`.
+        for notation in ["10000d%", "10000dF"] {
+            assert!(parse(notation).is_ok(), "{notation}");
+        }
+    }
+
+    #[test]
     fn test_parse_roll_with_modifier() {
         let expr = parse("4d6kh3").unwrap();
         assert_eq!(

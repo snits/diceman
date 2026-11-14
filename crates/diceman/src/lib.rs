@@ -62,7 +62,7 @@ pub mod sim;
 pub use ast::{
     Annotation, AnnotationRule, Compare, Condition, DicePool, DieFace, DieKind, EdgePolicy, Expr,
     Fantastic, MarvelCheck, MarvelOutcome, NarrativeDie, Op, RollModifier, RollOutcome, RollPlan,
-    ScoringMode, Symbol, SymbolPool, SymbolsOutcome,
+    ScoringMode, Symbol, SymbolPool, SymbolsOutcome, MAX_DICE_PER_POOL,
 };
 pub use error::{Error, Result};
 pub use roller::{
@@ -148,13 +148,22 @@ pub(crate) mod test_support {
             value
         }
     }
+
+    /// RNG double that fails the test if any die is rolled.
+    pub(crate) struct PanicRng;
+
+    impl Rng for PanicRng {
+        fn roll(&mut self, _max: u32) -> u32 {
+            panic!("RNG must not be reached");
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ast::RollOutcome;
-    use crate::test_support::TestRng;
+    use crate::test_support::{PanicRng, TestRng};
 
     #[test]
     fn test_roll_basic() {
@@ -169,6 +178,28 @@ mod tests {
         let result = std::panic::catch_unwind(|| roll("1d0"));
         assert!(result.is_ok(), "rolling zero-sided dice must not panic");
         assert!(matches!(result.unwrap(), Err(Error::InvalidDieKind(0))));
+    }
+
+    #[test]
+    fn roll_rejects_over_ceiling_dice_count() {
+        // Targets: check missing from the parse path that `roll` uses;
+        // variant carrying the offending count instead of the ceiling.
+        assert!(matches!(roll("10001d6"), Err(Error::DiceCountLimit(10000))));
+    }
+
+    #[test]
+    fn roll_with_rng_rejects_over_ceiling_dice_count_before_rolling() {
+        // Targets: a ceiling enforced in the roller after dice are drawn
+        // rather than before any RNG call.
+        let result = roll_with_rng("10001d6", &mut PanicRng);
+        assert!(matches!(result, Err(Error::DiceCountLimit(10000))));
+    }
+
+    #[test]
+    fn max_dice_per_pool_is_reachable_from_crate_root() {
+        // Targets: constant missing from the root re-export, or set to the
+        // wrong value.
+        assert_eq!(crate::MAX_DICE_PER_POOL, 10_000);
     }
 
     #[test]

@@ -167,3 +167,45 @@ fn marvel_roll_edge_count_over_limit_exits_1() {
     assert!(stderr.starts_with("Error:"));
     assert!(stderr.contains("Reroll limit"), "stderr: {stderr}");
 }
+
+#[test]
+fn roll_dice_count_over_ceiling_exits_1() {
+    // Targets: no ceiling on the `roll` path (10001 dice would roll and exit 0).
+    let output = diceman_cmd()
+        .args(["roll", "10001d6"])
+        .output()
+        .expect("failed to run diceman binary");
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.starts_with("Error:"));
+    assert!(stderr.contains("Dice count limit"), "stderr: {stderr}");
+}
+
+#[test]
+fn genesys_dice_count_over_ceiling_exits_1() {
+    // Targets: ceiling missing from the narrative parse path, leaving the
+    // genesys `roll()` error arm unreachable.
+    let output = diceman_cmd()
+        .args(["genesys", "--ability", "10001"])
+        .output()
+        .expect("failed to run diceman binary");
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.starts_with("Error:"));
+    assert!(stderr.contains("Dice count limit"), "stderr: {stderr}");
+}
+
+#[test]
+fn genesys_dice_count_at_ceiling_exits_0() {
+    // Positive control for the over-ceiling test above; targets `>=`.
+    let output = diceman_cmd()
+        .args(["genesys", "--ability", "10000"])
+        .output()
+        .expect("failed to run diceman binary");
+
+    assert_eq!(output.status.code(), Some(0));
+}

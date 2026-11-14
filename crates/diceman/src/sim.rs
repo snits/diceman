@@ -364,6 +364,24 @@ mod tests {
     }
 
     #[test]
+    fn simulate_rejects_over_ceiling_dice_count() {
+        // Targets: variant carrying the offending count instead of the
+        // ceiling; check missing from the parse path `simulate` uses.
+        assert!(matches!(
+            simulate("10001d6", 1),
+            Err(Error::DiceCountLimit(10000))
+        ));
+    }
+
+    #[test]
+    fn simulate_rejects_over_ceiling_dice_count_before_rolling() {
+        // Targets: a ceiling enforced per trial after dice are drawn rather
+        // than before any RNG call.
+        let result = simulate_with_rng("10001d6", 1, &mut crate::test_support::PanicRng);
+        assert!(matches!(result, Err(Error::DiceCountLimit(10000))));
+    }
+
+    #[test]
     fn test_simulate_constant() {
         let result = simulate("5", 100).unwrap();
 
