@@ -76,7 +76,8 @@ impl RollPlan {
     /// remain allowed. `SymbolCancel` scoring with a non-narrative pool, and
     /// `Triumph`/`Despair` annotation rules on a non-narrative plan, are
     /// rejected (`InvalidNarrativeRoll`); a narrative single-group plan is
-    /// accepted here and held to the same rules as `new_narrative`.
+    /// accepted here and held to the same rules as `new_narrative`. The pool's
+    /// count must not exceed [`MAX_DICE_PER_POOL`].
     pub fn new(
         pool: DicePool,
         modifiers: Vec<RollModifier>,
@@ -130,6 +131,7 @@ impl RollPlan {
 
     /// Enforce the plan invariants shared by `new` and `new_narrative`.
     ///
+    /// Every pool group's count must not exceed [`MAX_DICE_PER_POOL`].
     /// `ScoringMode::SymbolCancel` and all-narrative pool groups imply each
     /// other (both directions). Narrative plans carry no modifiers, roll at
     /// least one die per group, and carry exactly the `[Triumph, Despair]`
