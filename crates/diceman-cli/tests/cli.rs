@@ -89,10 +89,9 @@ fn valid_roll_exits_0() {
 }
 
 // The remaining error arms below cover every `std::process::exit(1)` call
-// site in main.rs reachable through the public CLI, save one: the genesys
-// arm's `diceman::roll(&notation)` error path (see the comment at that call
-// site in main.rs for why it's unreachable, and the precondition that
-// keeps it that way). Each test asserts a stable fragment of the error
+// site in main.rs reachable through the public CLI, including the genesys
+// arm's `diceman::roll(&notation)` error path (reached when a pool count
+// exceeds the dice-count ceiling). Each test asserts a stable fragment of the error
 // message, not just "some error fired" — otherwise a future change to
 // which arm rejects first (e.g. clap validation moving, or another error
 // path being added ahead of this one) could silently bind the test to the

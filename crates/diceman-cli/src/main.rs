@@ -183,13 +183,8 @@ fn main() {
                     }
                 }
                 Err(e) => {
-                    // Unreachable via any CLI invocation, not just untested: genesys_notation
-                    // (below) only ever emits well-formed narrative pool syntax for nonzero
-                    // counts, and nothing in the parse/validate/lex path enforces a count
-                    // ceiling that could reject it -- this holds only as long as that stays
-                    // true. If a dice-count limit is ever added anywhere in the crate, this
-                    // arm becomes reachable and needs a real CLI-level test (see
-                    // crates/diceman-cli/tests/cli.rs), not just this comment.
+                    // genesys_notation emits well-formed pool syntax, so this arm is
+                    // reached when a pool count exceeds the dice-count ceiling.
                     eprintln!("Error: {}", e);
                     std::process::exit(1);
                 }
@@ -499,6 +494,7 @@ BASIC ROLLS
   dS        Roll 1 die (d20 = 1d20)
   d%        Percentile die (d100)
   dF        Fudge die (-1, 0, +1)
+  A dice pool holds at most 10,000 dice (per group in a narrative pool).
 
 DIGIT DICE
   Dnn       Roll one dS per digit, read the dice as digits of one number

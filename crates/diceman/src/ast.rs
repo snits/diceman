@@ -5,7 +5,20 @@ use std::fmt;
 
 use crate::error::{Error, Result};
 
-pub const MAX_DICE_PER_POOL: u32 = 0;
+/// Largest number of dice a single pool group may roll.
+///
+/// The limit applies to each group on its own, not to the sum across the
+/// groups of a narrative pool. Bare numbers in an expression are not dice
+/// counts and are not limited.
+pub const MAX_DICE_PER_POOL: u32 = 10_000;
+
+/// Reject a dice count above [`MAX_DICE_PER_POOL`].
+pub(crate) fn check_dice_count(count: u32) -> Result<()> {
+    if count > MAX_DICE_PER_POOL {
+        return Err(Error::DiceCountLimit(MAX_DICE_PER_POOL));
+    }
+    Ok(())
+}
 
 /// A complete dice expression.
 #[derive(Debug, Clone, PartialEq)]
@@ -132,6 +145,10 @@ impl RollPlan {
         scoring: &ScoringMode,
         annotation_rules: &[AnnotationRule],
     ) -> Result<()> {
+        for pool in pools {
+            check_dice_count(pool.count)?;
+        }
+
         if pools
             .iter()
             .any(|pool| matches!(pool.kind, DieKind::Number(0)))

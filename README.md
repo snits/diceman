@@ -67,6 +67,8 @@ diceman uses Roll20-compatible dice notation with some extensions.
 | `dF` | Fudge die (-1, 0, +1) |
 | `3dMarvel` | Marvel Multiverse d616 roll |
 
+A dice pool holds at most 10,000 dice (per group in a narrative pool); larger counts are an error.
+
 **Examples:** `2d6`, `1d20`, `4dF`, `d%`, `3dMarvel`
 
 ### Digit Dice

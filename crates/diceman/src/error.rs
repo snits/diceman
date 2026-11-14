@@ -4,6 +4,7 @@
 use thiserror::Error;
 
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum Error {
     #[error("Unexpected character '{0}' at position {1}")]
     UnexpectedChar(char, usize),
@@ -29,7 +30,7 @@ pub enum Error {
     #[error("Reroll limit exceeded (max {0} rerolls)")]
     RerollLimit(u32),
 
-    #[error("unimplemented")]
+    #[error("Dice count limit exceeded (max {0} dice per pool)")]
     DiceCountLimit(u32),
 
     #[error("Division by zero")]

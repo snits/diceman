@@ -2,8 +2,8 @@
 // ABOUTME: Converts token streams into an AST.
 
 use crate::ast::{
-    AnnotationRule, Compare, Condition, DicePool, DieKind, EdgePolicy, Expr, NarrativeDie, Op,
-    RollModifier, RollPlan, ScoringMode,
+    check_dice_count, AnnotationRule, Compare, Condition, DicePool, DieKind, EdgePolicy, Expr,
+    NarrativeDie, Op, RollModifier, RollPlan, ScoringMode,
 };
 use crate::error::{Error, Result};
 use crate::lexer::{Lexer, Token};
@@ -141,6 +141,8 @@ impl<'a> Parser<'a> {
 
         // It's a dice roll - consume the 'd'
         self.advance()?;
+
+        check_dice_count(count)?;
 
         // Parse the die kind
         let kind = self.kind()?;
@@ -325,6 +327,7 @@ impl<'a> Parser<'a> {
                 1
             };
             self.expect(Token::D)?;
+            check_dice_count(count)?;
             let kind = self.kind()?;
             if !matches!(kind, DieKind::Narrative(_)) {
                 return Err(Error::InvalidNarrativeRoll(format!(
